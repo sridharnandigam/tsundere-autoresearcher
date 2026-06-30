@@ -8,3 +8,10 @@ demo/
 .env
 .env.*
 !.env.example
+
+# Python
+.venv/
+__pycache__/
+
+# Run artifacts (regenerated, don't track)
+data/runs/

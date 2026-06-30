@@ -1,0 +1,9 @@
+[project]
+name = "tsundere-autoresearcher-scripts"
+version = "0.2.0"
+description = "CLI scripts for the Tsundere Autoresearcher control plane"
+requires-python = ">=3.11"
+dependencies = [
+    "modal",
+    "stripe",
+]

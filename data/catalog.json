@@ -1,0 +1,20 @@
+{
+  "loops": [
+    {
+      "name": "nanogpt",
+      "description": "Train and evaluate a small GPT model using Karpathy's nanoGPT. The loop runs autonomous experiments on train.py, varying architecture, optimizer, and hyperparameters to minimize val_bpb under a fixed 5-minute time budget per experiment.",
+      "path": "workspace/loops/nanogpt",
+      "entrypoints": {
+        "smoke": "uv run train.py",
+        "full": "uv run train.py"
+      },
+      "default_budget_usd": 5.0,
+      "gpu_requirements": "T4 minimum, A10G recommended",
+      "estimated_runtime_minutes": 30,
+      "metrics": {
+        "primary": "val_bpb",
+        "direction": "minimize"
+      }
+    }
+  ]
+}

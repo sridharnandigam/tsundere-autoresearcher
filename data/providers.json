@@ -1,0 +1,10 @@
+{
+  "modal": {
+    "name": "Modal",
+    "status": "not_configured",
+    "active_sandboxes": [],
+    "active_volumes": [],
+    "auth_method": "modal token set",
+    "check_command": "python scripts/modal/check_modal_env.py"
+  }
+}
