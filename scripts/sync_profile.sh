@@ -1,143 +1,129 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROFILE_NAME="autoresearcher"
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC_PROFILE="$REPO_ROOT/profiles/$PROFILE_NAME"
+# Sync local profile changes into the active Hermes/autoresearcher profile.
+#
+# Repo layout:
+#   profiles/autoresearcher/...
+#   scripts/sync_profile.sh
+#
+# Default target:
+#   ~/.hermes/profiles/autoresearcher
+#
+# Override target:
+#   HERMES_PROFILE_DIR=/path/to/profile ./scripts/sync_profile.sh
+#
+# Dry run:
+#   ./scripts/sync_profile.sh --dry-run
+#
+# Delete files in destination that no longer exist in source:
+#   ./scripts/sync_profile.sh --delete
+#
+# Both:
+#   ./scripts/sync_profile.sh --dry-run --delete
 
-# Override if your Hermes profile directory is different:
-#   HERMES_PROFILES_DIR=/path/to/profiles ./scripts/sync_profile.sh
-HERMES_PROFILES_DIR="${HERMES_PROFILES_DIR:-$HOME/.hermes/profiles}"
-DEST_PROFILE="$HERMES_PROFILES_DIR/$PROFILE_NAME"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
+REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." >/dev/null 2>&1 && pwd)"
+
+SOURCE_DIR="${REPO_ROOT}/profiles/autoresearcher"
+DEST_DIR="${HERMES_PROFILE_DIR:-${HOME}/.hermes/profiles/autoresearcher}"
 
 DRY_RUN=false
-DELETE_EXTRA=false
+DELETE=false
 
 usage() {
   cat <<EOF
-Usage: $0 [options]
+Usage: $0 [--dry-run] [--delete] [--help]
+
+Sync local autoresearcher profile changes to the active Hermes profile.
 
 Options:
-  --profile NAME       Profile name to sync. Default: autoresearcher
-  --src PATH           Source profile directory. Default: ./profiles/<profile>
-  --dest PATH          Destination profile directory. Default: ~/.hermes/profiles/<profile>
-  --delete-extra       Delete destination files not present in source, except protected local files
-  --dry-run            Show what would be copied
-  -h, --help           Show this help
+  --dry-run   Show what would change without modifying files.
+  --delete    Delete destination files that do not exist in source.
+  --help      Show this help message.
 
-Examples:
-  $0
-  $0 --dry-run
-  $0 --delete-extra
-  $0 --profile autoresearcher
-  HERMES_PROFILES_DIR=~/.config/hermes/profiles $0
+Environment:
+  HERMES_PROFILE_DIR   Override destination profile directory.
+                       Default: ~/.hermes/profiles/autoresearcher
+
+Source:
+  ${SOURCE_DIR}
+
+Destination:
+  ${DEST_DIR}
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --profile)
-      PROFILE_NAME="$2"
-      SRC_PROFILE="$REPO_ROOT/profiles/$PROFILE_NAME"
-      DEST_PROFILE="$HERMES_PROFILES_DIR/$PROFILE_NAME"
-      shift 2
-      ;;
-    --src)
-      SRC_PROFILE="$2"
-      shift 2
-      ;;
-    --dest)
-      DEST_PROFILE="$2"
-      shift 2
-      ;;
-    --delete-extra)
-      DELETE_EXTRA=true
-      shift
-      ;;
     --dry-run)
       DRY_RUN=true
       shift
       ;;
-    -h|--help)
+    --delete)
+      DELETE=true
+      shift
+      ;;
+    --help|-h)
       usage
       exit 0
       ;;
     *)
       echo "Unknown argument: $1" >&2
-      usage
-      exit 1
+      usage >&2
+      exit 2
       ;;
   esac
 done
 
-if [[ ! -d "$SRC_PROFILE" ]]; then
-  echo "Source profile does not exist: $SRC_PROFILE" >&2
+if [[ ! -d "${SOURCE_DIR}" ]]; then
+  echo "Source profile directory does not exist: ${SOURCE_DIR}" >&2
   exit 1
 fi
 
-mkdir -p "$DEST_PROFILE"
+if ! command -v rsync >/dev/null 2>&1; then
+  echo "rsync is required but was not found." >&2
+  exit 1
+fi
+
+echo "Syncing autoresearcher profile"
+echo "  Source:      ${SOURCE_DIR}"
+echo "  Destination: ${DEST_DIR}"
+echo "  Dry run:     ${DRY_RUN}"
+echo "  Delete:      ${DELETE}"
+echo
+
+if [[ "${DRY_RUN}" != true ]]; then
+  mkdir -p "${DEST_DIR}"
+fi
 
 RSYNC_ARGS=(
   -av
   --human-readable
+  --itemize-changes
+  --exclude ".git/"
+  --exclude ".DS_Store"
+  --exclude "__pycache__/"
+  --exclude "*.pyc"
+  --exclude "*.swp"
+  --exclude "*.tmp"
   --exclude ".env"
   --exclude ".env.*"
-  --exclude "*.local"
-  --exclude "*.secret"
-  --exclude "*.secrets"
-  --exclude "secrets/"
-  --exclude "memory/"
-  --exclude "sessions/"
-  --exclude "logs/"
-  --exclude "state/"
-  --exclude "*.db"
-  --exclude "*.sqlite"
-  --exclude "*.sqlite3"
 )
 
-if [[ "$DELETE_EXTRA" == true ]]; then
-  RSYNC_ARGS+=(
-    --delete
-    --delete-excluded
-    --filter "P .env"
-    --filter "P .env.*"
-    --filter "P *.local"
-    --filter "P *.secret"
-    --filter "P *.secrets"
-    --filter "P secrets/"
-    --filter "P memory/"
-    --filter "P sessions/"
-    --filter "P logs/"
-    --filter "P state/"
-    --filter "P *.db"
-    --filter "P *.sqlite"
-    --filter "P *.sqlite3"
-  )
-fi
-
-if [[ "$DRY_RUN" == true ]]; then
+if [[ "${DRY_RUN}" == true ]]; then
   RSYNC_ARGS+=(--dry-run)
 fi
 
-echo "Repo root:       $REPO_ROOT"
-echo "Profile name:    $PROFILE_NAME"
-echo "Source profile:  $SRC_PROFILE"
-echo "Dest profile:    $DEST_PROFILE"
-echo "Delete extra:    $DELETE_EXTRA"
-echo "Dry run:         $DRY_RUN"
-echo
+if [[ "${DELETE}" == true ]]; then
+  RSYNC_ARGS+=(--delete)
+fi
 
-rsync "${RSYNC_ARGS[@]}" "$SRC_PROFILE/" "$DEST_PROFILE/"
+rsync "${RSYNC_ARGS[@]}" "${SOURCE_DIR}/" "${DEST_DIR}/"
 
 echo
-if [[ "$DRY_RUN" == true ]]; then
+if [[ "${DRY_RUN}" == true ]]; then
   echo "Dry run complete. No files were changed."
 else
-  echo "Profile synced successfully."
-  echo
-  echo "Installed profile path:"
-  echo "  $DEST_PROFILE"
-  echo
-  echo "Next:"
-  echo "  Start Hermes with the '$PROFILE_NAME' profile using your normal Hermes profile command."
+  echo "Sync complete."
 fi
