@@ -33,10 +33,12 @@ from lib.common import (
 import argparse
 
 SKIP_PATTERNS = {".git", "__pycache__", ".venv", "node_modules", ".mypy_cache"}
+DATA_CACHE_DIR = Path.home() / ".cache" / "autoresearch"
+DATA_VOLUME_NAME = "autoresearch-shared-data"
 
 
 def upload_loop_to_volume(volume, loop_path: Path) -> int:
-    """Upload loop repo files to /experiment on the volume. Returns file count."""
+    """Upload loop repo files to the volume root. Returns file count."""
     count = 0
     with volume.batch_upload(force=True) as batch:
         for path in loop_path.rglob("*"):
@@ -45,8 +47,41 @@ def upload_loop_to_volume(volume, loop_path: Path) -> int:
             if not path.is_file():
                 continue
             rel = path.relative_to(loop_path)
-            batch.put_file(str(path), f"/experiment/{rel}")
+            batch.put_file(str(path), f"/{rel}")
             count += 1
+    return count
+
+
+def ensure_data_volume(modal) -> "modal.Volume":
+    """Create or reuse the shared data volume and upload cache if needed."""
+    volume = modal.Volume.from_name(DATA_VOLUME_NAME, create_if_missing=True)
+
+    # Check if data is already on the volume
+    try:
+        entries = list(volume.listdir("/"))
+        if any(e.path == "tokenizer" for e in entries):
+            print("Shared data volume already populated", file=sys.stderr)
+            return volume
+    except Exception:
+        pass
+
+    if not DATA_CACHE_DIR.exists():
+        fail(
+            f"Local data cache not found at {DATA_CACHE_DIR}. "
+            "Run `uv run prepare.py` in the nanogpt loop first."
+        )
+
+    print("Uploading data cache to shared volume (one-time)...", file=sys.stderr)
+    count = 0
+    with volume.batch_upload(force=True) as batch:
+        for path in DATA_CACHE_DIR.rglob("*"):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(DATA_CACHE_DIR)
+            batch.put_file(str(path), f"/{rel}")
+            count += 1
+    print(f"Uploaded {count} data files to shared volume", file=sys.stderr)
+    return volume
     return count
 
 
@@ -132,10 +167,13 @@ def main() -> None:
         file_count = upload_loop_to_volume(volume, loop_path)
         print(f"Uploaded {file_count} files to volume {volume_name}", file=sys.stderr)
 
-        # Image: debian with uv pre-installed, so uv sync can install loop deps
+        # Ensure shared data volume (tokenizer + data shards)
+        data_volume = ensure_data_volume(modal)
+
         image = (
             modal.Image.debian_slim(python_version="3.11")
             .apt_install("git", "curl")
+            .pip_install("nvidia-ml-py")
             .run_commands(
                 "curl -LsSf https://astral.sh/uv/install.sh | sh",
                 "ln -sf /root/.local/bin/uv /usr/local/bin/uv",
@@ -147,17 +185,24 @@ def main() -> None:
 
         app = modal.App.lookup("autoresearch-worker", create_if_missing=True)
 
-        # The sandbox:
-        # 1. cd into the mounted experiment dir
-        # 2. uv sync to install loop dependencies
-        # 3. Run the experiment entrypoint
-        sandbox_cmd = f"cd /experiment && uv sync 2>&1 && {entrypoint}"
+        sandbox_cmd = (
+            "cd /experiment && "
+            "git config --global user.email 'autoresearch@modal' && "
+            "git config --global user.name 'autoresearch' && "
+            "git init -q && git add -A && git commit -q -m 'remote run' && "
+            "uv sync 2>&1 && "
+            "uv pip install nvidia-ml-py 2>&1 && "
+            f"{entrypoint}"
+        )
 
         sandbox = modal.Sandbox.create(
             "bash", "-c", sandbox_cmd,
             image=image,
             gpu=args.gpu,
-            volumes={"/experiment": volume},
+            volumes={
+                "/experiment": volume,
+                "/root/.cache/autoresearch": data_volume,
+            },
             timeout=args.timeout_minutes * 60,
             workdir="/experiment",
             app=app,
@@ -185,11 +230,11 @@ def main() -> None:
         artifacts_dir.mkdir(exist_ok=True)
         try:
             volume.reload()
-            for entry in volume.listdir("/experiment/"):
+            for entry in volume.listdir("/"):
                 name = entry.path
                 if name.endswith((".csv", ".tsv", ".log", ".json", ".md", ".pt", ".bin", ".png")):
                     content = b""
-                    for chunk in volume.read_file(f"/experiment/{name}"):
+                    for chunk in volume.read_file(f"/{name}"):
                         content += chunk
                     artifact_path = artifacts_dir / Path(name).name
                     artifact_path.write_bytes(content)
