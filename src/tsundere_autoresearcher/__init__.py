@@ -1,0 +1,2 @@
+"""Tsundere Autoresearcher MVP package."""
+

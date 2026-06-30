@@ -18,3 +18,37 @@ If you're running an LLC or a business related to AI research, keeping track of 
 If not provided, Tsundere-Autoresearcher will assume electricity usage is not a concern and assume a rate of 0 cents/kwh.
 
 ### Cloud Providers
+
+## Hackathon MVP demo
+
+Start the local UI/API:
+
+```bash
+./scripts/run_demo.sh
+```
+
+Open:
+
+```text
+http://127.0.0.1:8765
+```
+
+Demo flow:
+
+1. Ask the agent to start a nanoGPT autoresearch experiment.
+2. Watch the run advance through intake, hypothesis, budget gate, local smoke, cloud quote, and memo.
+3. Click **Provision cloud** to show the Stripe Projects provisioning gate.
+4. Show the dashboard run history and generated memo under `workspace/runs/`.
+
+Current Stripe Projects state:
+
+- Project is initialized and authenticated.
+- No third-party provider is linked yet.
+- The MVP therefore uses a bounded mock E2B sandbox for demo continuity.
+
+Recommended real provisioning path after linking a provider:
+
+```bash
+stripe projects add e2b/hobby --non-interactive --yes
+stripe projects add e2b/sandbox --name research-sandbox --non-interactive --yes
+```

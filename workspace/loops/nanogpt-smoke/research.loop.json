@@ -1,0 +1,25 @@
+{
+  "name": "nanogpt-smoke",
+  "description": "Demo loop that validates the autoresearch control plane before GPU spend.",
+  "stages": [
+    "intake",
+    "hypothesis",
+    "budget_gate",
+    "local_smoke",
+    "cloud_quote",
+    "memo"
+  ],
+  "default_budget_cap_usd": 5.0,
+  "cloud_targets": [
+    "e2b/hobby",
+    "e2b/sandbox",
+    "runloop/basic",
+    "runloop/sandbox"
+  ],
+  "success_criteria": [
+    "run folder created",
+    "stages advance without manual intervention",
+    "budget gate recorded",
+    "memo generated"
+  ]
+}

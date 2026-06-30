@@ -1,0 +1,32 @@
+{
+  "runs": [
+    "20260630-011800-nanogpt-smoke",
+    "20260630-012053-nanogpt-smoke",
+    "20260630-012924-nanogpt-smoke"
+  ],
+  "budget": {
+    "authorized_usd": 25.0,
+    "spent_usd": 0.0
+  },
+  "cloud": {
+    "provider": "mock-e2b",
+    "status": "mock_provisioned",
+    "stripe_gate": {
+      "available": true,
+      "status": "provider_link_required",
+      "providers_linked": false,
+      "services_added": false,
+      "summary": "\u25cb Updating status...\n \u2502  tsundere-autoresearcher\n \u2502  Project        project_61UxCWajulr65SkyK16UwLlDAPSQm6y0DCXRKPCAiCGm\n \u2502  Account        Tsundere Autoresearcher (acct_1TmxnrKDwnEOq40K)\n \u2502  Email          nandigamsridhar.v@gmail.com \u2713 Verified\n \u2502  Created        Jun 29, 2026\nProviders\nNo providers linked \u2014 connect a third-party provider to get started.\nServices\nNo services added \u2014 browse what's available with `stripe projects catalog`.\nNext: stripe projects catalog, stripe projects add <provider>/<service>",
+      "recommended": [
+        "e2b/hobby",
+        "e2b/sandbox",
+        "runloop/basic",
+        "runloop/sandbox"
+      ]
+    },
+    "sandbox_id": "demo-sandbox-1782782620",
+    "spend_cap_usd": 5.0,
+    "message": "Mock sandbox launched. Stripe Projects is initialized, but a real provider link is required before live provisioning.",
+    "updated_at": "2026-06-30T01:23:40+00:00"
+  }
+}

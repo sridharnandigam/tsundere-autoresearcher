@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tsundere Autoresearcher</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <div class="portrait-wrap">
+        <img id="portrait" src="/demo/slightly_annoyed.png" alt="Tsundere Autoresearcher" />
+      </div>
+      <div class="scene-scrim"></div>
+
+      <section class="console">
+        <header>
+          <div>
+            <h1>Tsundere Autoresearcher</h1>
+            <p>Budget-aware Hermes research steward</p>
+          </div>
+          <div class="actions">
+            <button id="startRun">Start loop</button>
+            <button id="provision">Provision cloud</button>
+          </div>
+        </header>
+
+        <div class="status-strip">
+          <div>
+            <span class="label">Budget</span>
+            <strong id="budget">$25.00</strong>
+          </div>
+          <div>
+            <span class="label">Cloud</span>
+            <strong id="cloud">not requested</strong>
+          </div>
+          <div>
+            <span class="label">Loop</span>
+            <strong>nanoGPT smoke</strong>
+          </div>
+        </div>
+
+        <div class="chat" id="chat">
+          <article class="bubble agent-bubble">
+            Give me a research objective. I will stage it properly because apparently someone has to.
+          </article>
+        </div>
+
+        <form id="chatForm" class="composer">
+          <input
+            id="message"
+            autocomplete="off"
+            value="Start an autoresearch experiment to test whether a tiny nanoGPT run can validate the training loop before GPU spend."
+          />
+          <button type="submit">Send</button>
+        </form>
+
+        <section class="dashboard">
+          <div class="section-title">
+            <h2>Runs</h2>
+            <span id="runCount">0</span>
+          </div>
+          <div id="runs" class="runs"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

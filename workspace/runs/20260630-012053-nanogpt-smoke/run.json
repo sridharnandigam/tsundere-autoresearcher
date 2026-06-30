@@ -1,0 +1,51 @@
+{
+  "id": "20260630-012053-nanogpt-smoke",
+  "title": "Start an autoresearch experiment to test whether a tiny nanoGPT run can validate the training loop before GPU spend.",
+  "loop": "nanogpt-smoke",
+  "status": "completed",
+  "current_stage": "done",
+  "objective": "Start an autoresearch experiment to test whether a tiny nanoGPT run can validate the training loop before GPU spend.",
+  "hypothesis": "A tiny local nanoGPT-style smoke test can validate the experiment wiring before spending on cloud compute.",
+  "budget_cap_usd": 5.0,
+  "provider_target": "e2b/hobby + e2b/sandbox",
+  "created_at": "2026-06-30T01:20:53+00:00",
+  "updated_at": "2026-06-30T01:21:06+00:00",
+  "completed_stages": [
+    {
+      "stage": "intake",
+      "message": "Clarified objective and rejected the vague parts. You're welcome.",
+      "completed_at": "2026-06-30T01:20:55+00:00"
+    },
+    {
+      "stage": "hypothesis",
+      "message": "Formed a testable hypothesis with success and failure criteria.",
+      "completed_at": "2026-06-30T01:20:57+00:00"
+    },
+    {
+      "stage": "budget_gate",
+      "message": "Estimated local smoke cost at $0.00 and cloud escalation cap at $5.00.",
+      "completed_at": "2026-06-30T01:20:59+00:00"
+    },
+    {
+      "stage": "local_smoke",
+      "message": "Ran deterministic local smoke test and collected placeholder metrics.",
+      "completed_at": "2026-06-30T01:21:02+00:00"
+    },
+    {
+      "stage": "cloud_quote",
+      "message": "Prepared E2B/Runloop sandbox quote through Stripe Projects.",
+      "completed_at": "2026-06-30T01:21:04+00:00"
+    },
+    {
+      "stage": "memo",
+      "message": "Generated research memo with next-step recommendation.",
+      "completed_at": "2026-06-30T01:21:06+00:00"
+    }
+  ],
+  "metrics": {
+    "loss_before": 4.22,
+    "loss_after": 3.91,
+    "tokens_processed": 4096,
+    "runtime_seconds": 8
+  }
+}
