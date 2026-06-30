@@ -5,8 +5,8 @@ Flow:
 1. Read run manifest for loop name, objective, budget
 2. Check ledger balance, reserve budget
 3. Upload loop repo to a Modal Volume
-4. Create Sandbox with GPU, mount volume, run experiment
-5. Collect logs and artifacts
+4. Create Sandbox with GPU, mount volumes, run experiment
+5. Pull artifacts from output volume
 6. Settle cost in ledger
 """
 
@@ -27,14 +27,19 @@ from lib.common import (
     load_ledger,
     now_iso,
     read_json,
+    register_resource,
+    unregister_resource,
     write_json,
 )
 
 import argparse
+from datetime import datetime, timezone
 
 SKIP_PATTERNS = {".git", "__pycache__", ".venv", "node_modules", ".mypy_cache"}
 DATA_CACHE_DIR = Path.home() / ".cache" / "autoresearch"
 DATA_VOLUME_NAME = "autoresearch-shared-data"
+ARTIFACT_EXTS = (".csv", ".tsv", ".log", ".json", ".md", ".pt", ".bin", ".png")
+FILE_TYPE = 1
 
 
 def upload_loop_to_volume(volume, loop_path: Path) -> int:
@@ -56,7 +61,6 @@ def ensure_data_volume(modal) -> "modal.Volume":
     """Create or reuse the shared data volume and upload cache if needed."""
     volume = modal.Volume.from_name(DATA_VOLUME_NAME, create_if_missing=True)
 
-    # Check if data is already on the volume
     try:
         entries = list(volume.listdir("/"))
         if any(e.path == "tokenizer" for e in entries):
@@ -82,6 +86,48 @@ def ensure_data_volume(modal) -> "modal.Volume":
             count += 1
     print(f"Uploaded {count} data files to shared volume", file=sys.stderr)
     return volume
+
+
+def query_run_cost(modal, started_at: str, finished_at: str, app_name: str = "autoresearch-worker") -> dict:
+    """Query Modal billing API for the cost of a run based on its time window.
+
+    Returns {"total_usd": float, "breakdown": {resource: float}}.
+    """
+    start = datetime.fromisoformat(started_at).replace(tzinfo=timezone.utc)
+    end = datetime.fromisoformat(finished_at).replace(tzinfo=timezone.utc)
+
+    ws = modal.Workspace.from_context()
+    ws.hydrate()
+    items = ws.billing.report(start=start, end=end, resolution="h")
+
+    total = 0.0
+    breakdown = {}
+    for item in items:
+        if item.description != app_name:
+            continue
+        total += float(item.cost)
+        for resource, cost in item.cost_by_resource.items():
+            breakdown[resource] = breakdown.get(resource, 0.0) + float(cost)
+
+    return {"total_usd": round(total, 6), "breakdown": breakdown}
+
+
+def pull_artifacts_from_volume(volume, local_dir: Path) -> int:
+    """Pull artifact files from a Modal Volume to a local directory. Returns file count."""
+    local_dir.mkdir(exist_ok=True)
+    count = 0
+    entries = list(volume.listdir("/", recursive=True))
+    for entry in entries:
+        if entry.type != FILE_TYPE:
+            continue
+        basename = Path(entry.path).name
+        if not basename.endswith(ARTIFACT_EXTS):
+            continue
+        content = b""
+        for chunk in volume.read_file(f"/{entry.path}"):
+            content += chunk
+        (local_dir / basename).write_bytes(content)
+        count += 1
     return count
 
 
@@ -143,31 +189,41 @@ def main() -> None:
     log_path = run_dir / "logs" / "experiment.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
+    code_volume_name = f"autoresearch-{args.run_id}"
+    output_volume_name = f"autoresearch-output-{args.run_id}"
+
     provider_info = {
         "provider": "modal",
         "gpu": args.gpu,
         "timeout_minutes": args.timeout_minutes,
         "sandbox_id": None,
-        "volume_name": None,
+        "code_volume": code_volume_name,
+        "output_volume": output_volume_name,
         "started_at": now_iso(),
         "finished_at": None,
         "cost_usd": 0.0,
     }
 
     try:
-        # Create volume and upload loop files
-        volume_name = f"autoresearch-{args.run_id}"
-        volume = modal.Volume.from_name(volume_name, create_if_missing=True)
-        provider_info["volume_name"] = volume_name
+        # Create volumes and register them
+        code_volume = modal.Volume.from_name(code_volume_name, create_if_missing=True)
+        output_volume = modal.Volume.from_name(output_volume_name, create_if_missing=True)
+        register_resource("volumes", {
+            "name": code_volume_name, "provider": "modal",
+            "type": "run-code", "run_id": args.run_id,
+        })
+        register_resource("volumes", {
+            "name": output_volume_name, "provider": "modal",
+            "type": "run-output", "run_id": args.run_id,
+        })
 
         manifest["current_stage"] = "uploading"
         manifest["updated_at"] = now_iso()
         write_json(manifest_path, manifest)
 
-        file_count = upload_loop_to_volume(volume, loop_path)
-        print(f"Uploaded {file_count} files to volume {volume_name}", file=sys.stderr)
+        file_count = upload_loop_to_volume(code_volume, loop_path)
+        print(f"Uploaded {file_count} files to volume {code_volume_name}", file=sys.stderr)
 
-        # Ensure shared data volume (tokenizer + data shards)
         data_volume = ensure_data_volume(modal)
 
         image = (
@@ -185,6 +241,7 @@ def main() -> None:
 
         app = modal.App.lookup("autoresearch-worker", create_if_missing=True)
 
+        # Copy results/* and key files to /output after experiment finishes
         sandbox_cmd = (
             "cd /experiment && "
             "git config --global user.email 'autoresearch@modal' && "
@@ -192,7 +249,11 @@ def main() -> None:
             "git init -q && git add -A && git commit -q -m 'remote run' && "
             "uv sync 2>&1 && "
             "uv pip install nvidia-ml-py 2>&1 && "
-            f"{entrypoint}"
+            f"{entrypoint} ; "
+            "cp -r /experiment/results/* /output/ 2>/dev/null ; "
+            "cp /experiment/run.log /output/ 2>/dev/null ; "
+            "cp /experiment/results.tsv /output/ 2>/dev/null ; "
+            "echo done"
         )
 
         sandbox = modal.Sandbox.create(
@@ -200,7 +261,8 @@ def main() -> None:
             image=image,
             gpu=args.gpu,
             volumes={
-                "/experiment": volume,
+                "/experiment": code_volume,
+                "/output": output_volume,
                 "/root/.cache/autoresearch": data_volume,
             },
             timeout=args.timeout_minutes * 60,
@@ -208,36 +270,34 @@ def main() -> None:
             app=app,
         )
         provider_info["sandbox_id"] = sandbox.object_id
+        register_resource("sandboxes", {
+            "name": sandbox.object_id, "provider": "modal",
+            "gpu": args.gpu, "run_id": args.run_id,
+            "status": "running",
+        })
 
         manifest["current_stage"] = "running"
         manifest["updated_at"] = now_iso()
         write_json(manifest_path, manifest)
 
-        # Collect output
+        # Collect stdout/stderr (blocks until process exits)
         log_lines = []
         for line in sandbox.stdout:
             log_lines.append(line)
         for line in sandbox.stderr:
             log_lines.append(f"[stderr] {line}")
 
-        sandbox.wait()
-        provider_info["finished_at"] = now_iso()
-
         log_path.write_text("".join(log_lines))
 
-        # Pull artifacts from volume
+        sandbox.wait()
+        provider_info["finished_at"] = now_iso()
+        unregister_resource("sandboxes", sandbox.object_id)
+
+        # Pull artifacts from the output volume (persists after sandbox dies)
         artifacts_dir = run_dir / "artifacts"
-        artifacts_dir.mkdir(exist_ok=True)
         try:
-            volume.reload()
-            for entry in volume.listdir("/"):
-                name = entry.path
-                if name.endswith((".csv", ".tsv", ".log", ".json", ".md", ".pt", ".bin", ".png")):
-                    content = b""
-                    for chunk in volume.read_file(f"/{name}"):
-                        content += chunk
-                    artifact_path = artifacts_dir / Path(name).name
-                    artifact_path.write_bytes(content)
+            pulled = pull_artifacts_from_volume(output_volume, artifacts_dir)
+            print(f"Pulled {pulled} artifacts to {artifacts_dir}", file=sys.stderr)
         except Exception as exc:
             print(f"Artifact pull warning: {exc}", file=sys.stderr)
 
@@ -269,8 +329,16 @@ def main() -> None:
         provider_info["finished_at"] = now_iso()
         log_path.write_text(f"Error: {exc}\n")
 
-    # Settle cost (Modal bills directly to your account; 0 in our ledger)
+    # Query actual cost from Modal billing
     actual_cost = 0.0
+    if provider_info.get("started_at") and provider_info.get("finished_at"):
+        try:
+            cost_info = query_run_cost(modal, provider_info["started_at"], provider_info["finished_at"])
+            actual_cost = cost_info["total_usd"]
+            provider_info["cost_breakdown"] = cost_info["breakdown"]
+            print(f"Modal cost: ${actual_cost:.4f} ({cost_info['breakdown']})", file=sys.stderr)
+        except Exception as exc:
+            print(f"Cost query warning: {exc}", file=sys.stderr)
     provider_info["cost_usd"] = actual_cost
     manifest["cost_usd"] = actual_cost
     manifest["updated_at"] = now_iso()
@@ -278,24 +346,23 @@ def main() -> None:
     write_json(manifest_path, manifest)
     write_json(run_dir / "provider.json", provider_info)
 
-    # Refund unused reservation
+    # Settle: refund the difference between reserved and actual
+    ledger = load_ledger()
     refund = budget - actual_cost
-    if refund > 0:
-        ledger = load_ledger()
-        ledger = append_transaction(ledger, {
-            "type": "settlement",
-            "amount_usd": refund,
-            "run_id": args.run_id,
-            "note": f"refund: actual cost ${actual_cost:.2f}, reserved ${budget:.2f}",
-        })
-        write_json(DATA_DIR / "ledger.json", ledger)
+    ledger = append_transaction(ledger, {
+        "type": "settlement",
+        "amount_usd": refund,
+        "run_id": args.run_id,
+        "note": f"actual ${actual_cost:.4f}, reserved ${budget:.2f}, refund ${refund:.4f}",
+    })
+    write_json(DATA_DIR / "ledger.json", ledger)
 
-    # Clean up volume
+    # Clean up code volume (output volume kept for artifact access)
     try:
-        vol = modal.Volume.from_name(volume_name)
-        vol._instance_delete()
+        modal.Volume.from_name(code_volume_name)._instance_delete()
     except Exception:
         pass
+    unregister_resource("volumes", code_volume_name)
 
     emit({
         "run_id": args.run_id,

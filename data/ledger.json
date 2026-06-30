@@ -1,3 +1,93 @@
 {
-  "transactions": []
+  "transactions": [
+    {
+      "id": "txn_001",
+      "type": "credit",
+      "amount_usd": 10.0,
+      "source": "manual_seed",
+      "timestamp": "2026-06-30T19:30:00Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -5.0,
+      "run_id": "20260630-202306-nanogpt",
+      "id": "txn_002",
+      "timestamp": "2026-06-30T20:23:10Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 5.0,
+      "run_id": "20260630-202306-nanogpt",
+      "note": "refund: actual cost $0.00, reserved $5.00",
+      "id": "txn_003",
+      "timestamp": "2026-06-30T20:31:45Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -5.0,
+      "run_id": "20260630-203210-nanogpt",
+      "id": "txn_004",
+      "timestamp": "2026-06-30T20:32:14Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 5.0,
+      "run_id": "20260630-203210-nanogpt",
+      "note": "refund: actual cost $0.00, reserved $5.00",
+      "id": "txn_005",
+      "timestamp": "2026-06-30T20:40:46Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -5.0,
+      "run_id": "20260630-204134-nanogpt",
+      "id": "txn_006",
+      "timestamp": "2026-06-30T20:41:39Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 5.0,
+      "run_id": "20260630-204134-nanogpt",
+      "note": "refund: actual cost $0.00, reserved $5.00",
+      "id": "txn_007",
+      "timestamp": "2026-06-30T20:43:04Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -5.0,
+      "run_id": "20260630-205145-nanogpt",
+      "id": "txn_008",
+      "timestamp": "2026-06-30T20:51:49Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 5.0,
+      "run_id": "20260630-205145-nanogpt",
+      "note": "refund: actual cost $0.00, reserved $5.00",
+      "id": "txn_009",
+      "timestamp": "2026-06-30T21:00:23Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -5.0,
+      "run_id": "20260630-210103-nanogpt",
+      "id": "txn_010",
+      "timestamp": "2026-06-30T21:01:07Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -5.0,
+      "run_id": "20260630-211355-nanogpt",
+      "id": "txn_011",
+      "timestamp": "2026-06-30T21:13:59Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 5.0,
+      "run_id": "20260630-211355-nanogpt",
+      "note": "actual $0.0000, reserved $5.00, refund $5.0000",
+      "id": "txn_012",
+      "timestamp": "2026-06-30T21:22:46Z"
+    }
+  ]
 }

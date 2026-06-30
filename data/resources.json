@@ -1,0 +1,19 @@
+{
+  "volumes": [
+    {
+      "name": "autoresearch-shared-data",
+      "provider": "modal",
+      "type": "persistent",
+      "purpose": "Tokenizer and data shards cache for research loops",
+      "created_at": "2026-06-30T20:23:00Z"
+    },
+    {
+      "name": "autoresearch-output-20260630-211355-nanogpt",
+      "provider": "modal",
+      "type": "run-output",
+      "run_id": "20260630-211355-nanogpt",
+      "created_at": "2026-06-30T21:13:59Z"
+    }
+  ],
+  "sandboxes": []
+}

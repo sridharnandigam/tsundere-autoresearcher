@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Pull artifacts from a Modal Volume for a completed run."""
+"""Pull artifacts from a Modal output volume for a completed run.
+
+Can be run independently after an experiment — the output volume
+persists until this script (or manual cleanup) deletes it.
+"""
 
 from __future__ import annotations
 
@@ -7,14 +11,17 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from lib.common import RUNS_DIR, emit, fail, read_json
+from lib.common import RUNS_DIR, emit, fail, read_json, unregister_resource
 
 import argparse
 
+from run_remote_experiment import ARTIFACT_EXTS, FILE_TYPE, pull_artifacts_from_volume
+
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Pull artifacts from Modal Volume")
+    parser = argparse.ArgumentParser(description="Pull artifacts from Modal output volume")
     parser.add_argument("--run-id", required=True, help="Run identifier")
+    parser.add_argument("--cleanup", action="store_true", help="Delete the output volume after pulling")
     args = parser.parse_args()
 
     run_dir = RUNS_DIR / args.run_id
@@ -23,9 +30,9 @@ def main() -> None:
     if not provider:
         fail(f"No provider.json for run '{args.run_id}'")
 
-    volume_name = provider.get("volume_name")
+    volume_name = provider.get("output_volume")
     if not volume_name:
-        fail("No volume_name in provider.json — nothing to pull")
+        fail("No output_volume in provider.json — nothing to pull")
 
     try:
         import modal
@@ -40,30 +47,21 @@ def main() -> None:
         fail(f"Failed to access volume: {exc}")
 
     artifacts_dir = run_dir / "artifacts"
-    artifacts_dir.mkdir(exist_ok=True)
-    pulled = []
+    pulled = pull_artifacts_from_volume(volume, artifacts_dir)
 
-    try:
-        for entry in volume.listdir("/experiment"):
-            if entry.path.startswith("."):
-                continue
-            try:
-                content = b""
-                for chunk in volume.read_file(f"/experiment/{entry.path}"):
-                    content += chunk
-                out_path = artifacts_dir / Path(entry.path).name
-                out_path.write_bytes(content)
-                pulled.append(str(out_path.relative_to(run_dir)))
-            except Exception:
-                continue
-    except Exception as exc:
-        fail(f"Failed to list volume contents: {exc}")
+    if args.cleanup:
+        try:
+            volume._instance_delete()
+            print(f"Deleted volume {volume_name}", file=sys.stderr)
+        except Exception:
+            pass
+        unregister_resource("volumes", volume_name)
 
     emit({
         "run_id": args.run_id,
-        "volume_name": volume_name,
+        "output_volume": volume_name,
         "artifacts_pulled": pulled,
-        "count": len(pulled),
+        "cleaned_up": args.cleanup,
     })
 
 

@@ -13,6 +13,7 @@ RUNS_DIR = DATA_DIR / "runs"
 CATALOG_PATH = DATA_DIR / "catalog.json"
 LEDGER_PATH = DATA_DIR / "ledger.json"
 PROVIDERS_PATH = DATA_DIR / "providers.json"
+RESOURCES_PATH = DATA_DIR / "resources.json"
 WORKSPACE_DIR = REPO_ROOT / "workspace"
 LOOPS_DIR = WORKSPACE_DIR / "loops"
 
@@ -80,3 +81,32 @@ def append_transaction(ledger: dict, txn: dict) -> dict:
     txn.setdefault("timestamp", now_iso())
     ledger["transactions"].append(txn)
     return ledger
+
+
+def load_resources() -> dict:
+    resources = read_json(RESOURCES_PATH)
+    if resources is None:
+        return {"volumes": []}
+    return resources
+
+
+def register_resource(resource_type: str, entry: dict) -> None:
+    """Add a resource to the tracker. Deduplicates by name."""
+    resources = load_resources()
+    items = resources.setdefault(resource_type, [])
+    for i, existing in enumerate(items):
+        if existing.get("name") == entry.get("name"):
+            items[i] = entry
+            write_json(RESOURCES_PATH, resources)
+            return
+    entry.setdefault("created_at", now_iso())
+    items.append(entry)
+    write_json(RESOURCES_PATH, resources)
+
+
+def unregister_resource(resource_type: str, name: str) -> None:
+    """Remove a resource from the tracker by name."""
+    resources = load_resources()
+    items = resources.get(resource_type, [])
+    resources[resource_type] = [r for r in items if r.get("name") != name]
+    write_json(RESOURCES_PATH, resources)
