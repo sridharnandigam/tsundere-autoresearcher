@@ -1,11 +1,22 @@
 # Tsundere-Autoresearcher
 
-An automatic experiment setup based on Karpathy's "autoresearch", except it's aware of finances.
-This tool is specifically for AI researchers on the go who want to keep their experiments churning while they're at their day job, reading papers, gaming, etc.
+**What is this?**
+An automatic experiment setup based on Karpathy's "autoresearch", except it's aware of finances. This tool is specifically for AI researchers on the go who want to keep their experiments churning while they're at their day job, reading papers, gaming, etc.
 
-Why "tsundere"?
-This autoresearcher is meant to be as skeptical as possible about your experiments in order to make sure you stay within your budget.
-You're free to modify the profile to reduce pushback if you're not concerned about budget issues or just don't like tsunderes.
+**Who is it for?**
+Ambitious small research companies looking to run autoresearch loops on real compute with a real budget.
+
+**Why a "tsundere"?**
+This autoresearcher is meant to be as skeptical as possible about your experiments in order to make sure you stay within your budget. However, not so critical that it becomes insufferable. A tsundere personality is actually a perfect balance of both.
+
+## Architecture:
+- Nous - Hermes Agent
+- NVIDIA - Open source Nemotron LLM as backend for Hermes Agent
+- Stripe - Account provisioning and budget checking
+- Modal - Compute provider for autoresearch loops
+
+![Architecture Diagram](architecture.jpg)
+
 
 ## Setup
 
