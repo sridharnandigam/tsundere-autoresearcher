@@ -3,67 +3,90 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tsundere Autoresearcher</title>
+    <title>Sunday — Autoresearcher</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="app">
-      <div class="portrait-wrap">
-        <img id="portrait" src="/demo/slightly_annoyed.png" alt="Tsundere Autoresearcher" />
+    <div class="app">
+      <!-- Character layer -->
+      <div class="character-layer">
+        <img id="character" src="/assets/images/sunday/01_resting_smile.png" alt="Sunday" />
       </div>
       <div class="scene-scrim"></div>
 
-      <section class="console">
-        <header>
-          <div>
-            <h1>Tsundere Autoresearcher</h1>
-            <p>Budget-aware Hermes research steward</p>
-          </div>
-          <div class="actions">
-            <button id="startRun">Start loop</button>
-            <button id="provision">Provision cloud</button>
-          </div>
-        </header>
+      <!-- Sidebar -->
+      <nav class="sidebar">
+        <button class="tab active" data-tab="chat" title="Chat">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+          </svg>
+        </button>
+        <button class="tab" data-tab="dashboard" title="Dashboard">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"/>
+            <rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/>
+          </svg>
+        </button>
+        <div class="sidebar-spacer"></div>
+        <div class="balance-pill" id="balancePill" title="Current balance">
+          <span id="balanceAmount">—</span>
+        </div>
+      </nav>
 
-        <div class="status-strip">
-          <div>
-            <span class="label">Budget</span>
-            <strong id="budget">$25.00</strong>
-          </div>
-          <div>
-            <span class="label">Cloud</span>
-            <strong id="cloud">not requested</strong>
-          </div>
-          <div>
-            <span class="label">Loop</span>
-            <strong>nanoGPT smoke</strong>
+      <!-- Chat panel -->
+      <section class="panel chat-panel active" id="chatPanel">
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg agent-msg">
+            <span class="msg-name">Sunday</span>
+            <div class="msg-body">Give me a research objective and a budget cap. I'll make it staged, cheap-first, and only slightly judgmental.</div>
           </div>
         </div>
-
-        <div class="chat" id="chat">
-          <article class="bubble agent-bubble">
-            Give me a research objective. I will stage it properly because apparently someone has to.
-          </article>
+        <div class="thinking-indicator" id="thinking">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="thinking-text">Sunday is thinking...</span>
         </div>
-
-        <form id="chatForm" class="composer">
-          <input
-            id="message"
-            autocomplete="off"
-            value="Start an autoresearch experiment to test whether a tiny nanoGPT run can validate the training loop before GPU spend."
-          />
+        <form class="chat-input" id="chatForm">
+          <input id="messageInput" type="text" autocomplete="off" placeholder="Ask Sunday something..." />
           <button type="submit">Send</button>
         </form>
-
-        <section class="dashboard">
-          <div class="section-title">
-            <h2>Runs</h2>
-            <span id="runCount">0</span>
-          </div>
-          <div id="runs" class="runs"></div>
-        </section>
       </section>
-    </main>
+
+      <!-- Dashboard panel -->
+      <section class="panel dashboard-panel" id="dashboardPanel">
+        <div class="dashboard-scroll">
+          <div class="dash-section">
+            <h2>Budget</h2>
+            <div class="budget-display">
+              <span class="budget-amount" id="dashBalance">$0.00</span>
+              <span class="budget-label">available</span>
+            </div>
+          </div>
+
+          <div class="dash-section">
+            <h2>Current Runs</h2>
+            <div id="currentRuns" class="run-list">
+              <p class="empty">No active runs.</p>
+            </div>
+          </div>
+
+          <div class="dash-section">
+            <h2>Run History</h2>
+            <div id="runHistory" class="run-list">
+              <p class="empty">Loading...</p>
+            </div>
+          </div>
+
+          <div class="dash-section">
+            <h2>Resources</h2>
+            <div id="resources" class="resource-list">
+              <p class="empty">No active resources.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <script src="/app.js"></script>
   </body>
