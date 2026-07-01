@@ -35,8 +35,9 @@ All scripts are run from the `scripts/` directory via `uv run`.
 ### Prerequisites
 
 ```bash
-cd scripts && uv sync          # install modal + stripe deps
+cd scripts && uv sync          # install modal, stripe, dotenv deps
 modal token set                # authenticate with Modal
+# Add STRIPE_SECRET_KEY=sk_test_... to .env (auto-loaded by all scripts via dotenv)
 ```
 
 ### Script reference
@@ -53,17 +54,24 @@ uv run modal/get_modal_workspace.py
 uv run modal/run_remote_experiment.py --run-id <run_id> --gpu A10G --timeout-minutes 10
 uv run modal/get_modal_artifacts.py --run-id <run_id> [--cleanup]
 uv run modal/get_run_cost.py --run-id <run_id> [--update-ledger]
+
+# Stripe / Budget
+uv run stripe/get_account.py
+uv run stripe/get_balance.py
+uv run stripe/check_budget.py --amount <usd>
+uv run stripe/create_checkout.py --amount <usd> [--description "..."]
 ```
 
 ### End-to-end experiment flow
 
-1. Seed the ledger (or use Stripe Checkout when wired up):
+1. Add credits via Stripe Checkout:
    ```bash
-   # Manually for now — Stripe integration will automate this
-   echo '{"transactions":[{"id":"txn_001","type":"credit","amount_usd":10.0,"source":"manual","timestamp":"2026-06-30T00:00:00Z"}]}' > ../data/ledger.json
+   uv run stripe/create_checkout.py --amount 10.00
+   # Opens a checkout URL — pay with test card 4242 4242 4242 4242
+   # Script polls until paid, then auto-credits the ledger
    ```
 
-2. Create a run (checks ledger balance, refuses if insufficient):
+2. Check balance and create a run (refuses if balance < budget):
    ```bash
    uv run runs/create_run.py --loop nanogpt --objective "Test nanoGPT training" --budget 5.0 --provider modal
    ```

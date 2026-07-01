@@ -61,9 +61,14 @@ python scripts/modal/run_remote_experiment.py --run-id <run_id> --gpu <type> --t
 python scripts/modal/get_modal_artifacts.py --run-id <run_id>
 ```
 
+### Modal (cost)
+```bash
+python scripts/modal/get_run_cost.py --run-id <run_id> [--update-ledger]
+```
+
 ### Stripe / Budget
 ```bash
 python scripts/stripe/get_balance.py
-python scripts/stripe/create_checkout.py --amount <usd>
-python scripts/stripe/record_payment.py --session-id <stripe_session_id> --amount <usd>
+python scripts/stripe/check_budget.py --amount <usd>
+python scripts/stripe/create_checkout.py --amount <usd> [--description "..."]
 ```

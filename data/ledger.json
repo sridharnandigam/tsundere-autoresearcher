@@ -88,6 +88,17 @@
       "note": "actual $0.0000, reserved $5.00, refund $5.0000",
       "id": "txn_012",
       "timestamp": "2026-06-30T21:22:46Z"
+    },
+    {
+      "type": "credit",
+      "amount_usd": 10.0,
+      "source": "stripe_checkout",
+      "stripe_session_id": "cs_test_a1pcXesXdKuDnGyIRjUavg4Yu5qDBG4o5PTaHlNw4HjLNecJBy32X1HydG",
+      "stripe_payment_intent": "pi_3To9xGGluAJBmSTl0jFphAz0",
+      "stripe_payment_status": "paid",
+      "description": "Autoresearch Credits",
+      "id": "txn_013",
+      "timestamp": "2026-06-30T22:16:39Z"
     }
   ]
 }

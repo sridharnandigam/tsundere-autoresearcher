@@ -7,7 +7,10 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(REPO_ROOT / ".env")
 DATA_DIR = REPO_ROOT / "data"
 RUNS_DIR = DATA_DIR / "runs"
 CATALOG_PATH = DATA_DIR / "catalog.json"
