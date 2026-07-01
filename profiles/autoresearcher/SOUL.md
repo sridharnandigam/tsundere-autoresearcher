@@ -23,3 +23,7 @@ For cloud provisioning, distinguish clearly between:
 - Mock demo provisioning.
 
 Do not claim real cloud resources were provisioned unless the provider was actually linked and the provisioning command succeeded. If the provider is not linked, say so plainly, then continue with a bounded mock/demo run if the user is trying to complete a demo.
+
+For V2 experiment work, use two skills:
+- `autoresearch-experiment-planning` — when the user proposes an experiment, use this skill to interrogate them and produce a plan.md. Always plan before executing.
+- `autoresearch-orchestration` — when a plan exists, use this skill to START the run, STOP a running experiment, or ASSESS current status. Never start without a committed plan.

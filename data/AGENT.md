@@ -61,10 +61,13 @@ python scripts/modal/run_remote_experiment.py --run-id <run_id> --gpu <type> --t
 python scripts/modal/get_modal_artifacts.py --run-id <run_id>
 ```
 
-### Modal (cost)
+### Modal (cost & lifecycle)
 ```bash
 python scripts/modal/get_run_cost.py --run-id <run_id> [--update-ledger]
+python scripts/modal/stop_run.py --run-id <run_id>
 ```
+
+`stop_run.py` terminates a running sandbox, pulls partial artifacts from the output volume, queries billing for actual cost, and settles the ledger. Updates manifest status to `stopped`.
 
 ### Stripe / Budget
 ```bash

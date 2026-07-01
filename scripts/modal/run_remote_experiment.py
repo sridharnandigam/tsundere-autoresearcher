@@ -340,22 +340,26 @@ def main() -> None:
         except Exception as exc:
             print(f"Cost query warning: {exc}", file=sys.stderr)
     provider_info["cost_usd"] = actual_cost
-    manifest["cost_usd"] = actual_cost
-    manifest["updated_at"] = now_iso()
 
-    write_json(manifest_path, manifest)
-    write_json(run_dir / "provider.json", provider_info)
+    # Check if stop_run.py already handled this run before we overwrite anything
+    fresh_manifest = read_json(manifest_path)
+    if fresh_manifest and fresh_manifest.get("status") == "stopped":
+        print("Run was stopped externally, skipping settlement and manifest update", file=sys.stderr)
+    else:
+        manifest["cost_usd"] = actual_cost
+        manifest["updated_at"] = now_iso()
+        write_json(manifest_path, manifest)
+        write_json(run_dir / "provider.json", provider_info)
 
-    # Settle: refund the difference between reserved and actual
-    ledger = load_ledger()
-    refund = budget - actual_cost
-    ledger = append_transaction(ledger, {
-        "type": "settlement",
-        "amount_usd": refund,
-        "run_id": args.run_id,
-        "note": f"actual ${actual_cost:.4f}, reserved ${budget:.2f}, refund ${refund:.4f}",
-    })
-    write_json(DATA_DIR / "ledger.json", ledger)
+        ledger = load_ledger()
+        refund = budget - actual_cost
+        ledger = append_transaction(ledger, {
+            "type": "settlement",
+            "amount_usd": refund,
+            "run_id": args.run_id,
+            "note": f"actual ${actual_cost:.4f}, reserved ${budget:.2f}, refund ${refund:.4f}",
+        })
+        write_json(DATA_DIR / "ledger.json", ledger)
 
     # Clean up code volume (output volume kept for artifact access)
     try:

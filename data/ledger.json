@@ -99,6 +99,99 @@
       "description": "Autoresearch Credits",
       "id": "txn_013",
       "timestamp": "2026-06-30T22:16:39Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -1.0,
+      "run_id": "20260701-010931-nanogpt",
+      "id": "txn_014",
+      "timestamp": "2026-07-01T01:18:53Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 1.0,
+      "run_id": "20260701-010931-nanogpt",
+      "note": "stopped: actual $0.0000, reserved $1.00, refund $1.0000",
+      "id": "txn_015",
+      "timestamp": "2026-07-01T01:21:57Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 1.0,
+      "run_id": "20260701-010931-nanogpt",
+      "note": "actual $0.0000, reserved $1.00, refund $1.0000",
+      "id": "txn_016",
+      "timestamp": "2026-07-01T01:24:53Z"
+    },
+    {
+      "type": "correction",
+      "amount_usd": -1.0,
+      "run_id": "20260701-010931-nanogpt",
+      "note": "reverse duplicate settlement txn_015 from auth-failed stop attempt; real settlement is txn_016",
+      "id": "txn_017",
+      "timestamp": "2026-07-01T01:25:25Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -1.0,
+      "run_id": "20260701-013056-nanogpt",
+      "id": "txn_018",
+      "timestamp": "2026-07-01T01:31:05Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 1.0,
+      "run_id": "20260701-013056-nanogpt",
+      "note": "stopped: actual $0.0000, reserved $1.00, refund $1.0000",
+      "id": "txn_019",
+      "timestamp": "2026-07-01T01:34:47Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 1.0,
+      "run_id": "20260701-013056-nanogpt",
+      "note": "actual $0.0000, reserved $1.00, refund $1.0000",
+      "id": "txn_020",
+      "timestamp": "2026-07-01T01:35:15Z"
+    },
+    {
+      "type": "correction",
+      "amount_usd": -1.0,
+      "run_id": "20260701-013056-nanogpt",
+      "note": "reverse duplicate settlement txn_019 from manual stop fallback; real settlement is txn_020",
+      "id": "txn_021",
+      "timestamp": "2026-07-01T01:35:31Z"
+    },
+    {
+      "type": "reservation",
+      "amount_usd": -1.0,
+      "run_id": "20260701-013657-nanogpt",
+      "id": "txn_022",
+      "timestamp": "2026-07-01T01:37:08Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 1.0,
+      "run_id": "20260701-013657-nanogpt",
+      "note": "stopped: actual $0.0000, reserved $1.00, refund $1.0000",
+      "id": "txn_023",
+      "timestamp": "2026-07-01T01:40:33Z"
+    },
+    {
+      "type": "correction",
+      "amount_usd": -1.0,
+      "run_id": "20260701-013657-nanogpt",
+      "note": "reverse premature settlement from failed stop attempt; Modal token missing, sandbox termination not confirmed",
+      "id": "txn_024",
+      "timestamp": "2026-07-01T01:41:07Z"
+    },
+    {
+      "type": "settlement",
+      "amount_usd": 1.0,
+      "run_id": "20260701-013657-nanogpt",
+      "note": "stopped: actual $0.0000, reserved $1.00, refund $1.0000",
+      "id": "txn_025",
+      "timestamp": "2026-07-01T01:42:50Z"
     }
   ]
 }

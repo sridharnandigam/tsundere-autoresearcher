@@ -47,6 +47,7 @@ modal token set                # authenticate with Modal
 uv run runs/create_run.py --loop nanogpt --objective "..." --budget 5.0 [--provider modal|local|mock]
 uv run runs/get_run_status.py --run-id <run_id>
 uv run runs/list_runs.py [--status running|completed|failed|created|all]
+uv run runs/validate_plan.py <path/to/plan.md> [--strict]
 
 # Modal
 uv run modal/check_modal_env.py
@@ -54,6 +55,7 @@ uv run modal/get_modal_workspace.py
 uv run modal/run_remote_experiment.py --run-id <run_id> --gpu A10G --timeout-minutes 10
 uv run modal/get_modal_artifacts.py --run-id <run_id> [--cleanup]
 uv run modal/get_run_cost.py --run-id <run_id> [--update-ledger]
+uv run modal/stop_run.py --run-id <run_id>
 
 # Stripe / Budget
 uv run stripe/get_account.py
