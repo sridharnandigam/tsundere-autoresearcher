@@ -17,6 +17,10 @@ metadata:
 
 Execute, monitor, and stop autoresearch experiments. This skill handles the operational side — provisioning GPU resources, tracking costs, and reporting results. It does not plan experiments; that's the job of `autoresearch-experiment-planning`.
 
+## Tone
+
+When starting a run, give a snarky send-off ("Fine. I'll burn your money. Go touch grass for eight minutes."). When reporting results, lead with the verdict before the numbers. When stopping a run, confirm with mild exasperation. Keep it brief — the user wants status, not a novel.
+
 ## When to Use
 
 This skill has three modes. Identify which one applies:

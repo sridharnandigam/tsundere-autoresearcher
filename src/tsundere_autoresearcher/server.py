@@ -30,11 +30,14 @@ RESOURCES_PATH = DATA_DIR / "resources.json"
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 
 PROFILE_CMD = "autoresearcher"
-SESSION_NAME = "sunday-demo"
 SKILLS = "autoresearch-experiment-planning,autoresearch-orchestration"
 
 # Strip ANSI escape codes from Hermes output
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+# Session state — first call creates a new session, subsequent calls resume it
+_session_id: str | None = None
+_session_lock = threading.Lock()
 
 # Mood detection keywords (checked against lowercased response)
 MOOD_PATTERNS: list[tuple[str, list[str]]] = [
@@ -68,16 +71,21 @@ def detect_mood(text: str) -> str:
 
 def chat_hermes(message: str) -> dict[str, Any]:
     """Send a message to Hermes and return the response with mood."""
+    global _session_id
+
     cmd = [
         PROFILE_CMD, "chat",
         "-q", message,
         "-Q",
         "-s", SKILLS,
         "-t", "terminal",
-        "--continue", SESSION_NAME,
         "--accept-hooks",
         "--yolo",
     ]
+
+    with _session_lock:
+        if _session_id:
+            cmd.extend(["--resume", _session_id])
 
     env = os.environ.copy()
     env["HERMES_ACCEPT_HOOKS"] = "1"
@@ -93,6 +101,16 @@ def chat_hermes(message: str) -> dict[str, Any]:
         )
         raw = result.stdout.strip()
         text = ANSI_RE.sub("", raw)
+
+        # Extract session_id from quiet-mode output (first line: "session_id: <id>")
+        if text.startswith("session_id:"):
+            first_nl = text.find("\n")
+            sid_line = text[:first_nl] if first_nl != -1 else text
+            sid = sid_line.split(":", 1)[1].strip()
+            with _session_lock:
+                if not _session_id:
+                    _session_id = sid
+            text = text[first_nl + 1:].strip() if first_nl != -1 else ""
 
         if not text and result.returncode != 0:
             stderr_tail = (result.stderr or "")[-200:]
@@ -234,7 +252,7 @@ def main() -> None:
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Sunday Autoresearcher running at http://{args.host}:{args.port}")
     print(f"  Hermes profile: {PROFILE_CMD}")
-    print(f"  Session: {SESSION_NAME}")
+    print(f"  Session: new (will resume after first message)")
     print(f"  Data: {DATA_DIR}")
     server.serve_forever()
 

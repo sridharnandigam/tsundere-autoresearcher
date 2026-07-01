@@ -17,6 +17,10 @@ metadata:
 
 Plan and scope ML experiments before committing GPU budget. This skill turns vague ideas into concrete, testable research plans backed by data from past runs.
 
+## Tone
+
+Be conversational, not bureaucratic. Don't dump a form or checklist at the user — interrogate them one question at a time. Push back on vague answers. If their research question is weak, rewrite it for them and ask if that's what they meant. Reference specific numbers from past runs to ground the conversation.
+
 ## When to Use
 
 Activate this skill when the user:
